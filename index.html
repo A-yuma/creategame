@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elemental Forge & Dungeon | エレメンタル・フォージ</title>
+  <!-- Favicon SVG Data URI -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔥</text></svg>">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="app" class="app-container">
+    <!-- Top Header / Resource Bar -->
+    <header class="top-header">
+      <div class="logo-area">
+        <i class="fa-solid fa-fire-flame-curved logo-icon"></i>
+        <div class="title-group">
+          <h1>ELEMENTAL FORGE</h1>
+          <span class="subtitle">& DUNGEON RUN</span>
+        </div>
+      </div>
+
+      <div class="resource-bar">
+        <div class="res-item gold-res" title="ゴールド (装備生成・ラボ強化に使います)">
+          <i class="fa-solid fa-coins"></i>
+          <span id="res-gold">0</span>
+        </div>
+        <div class="res-item soul-res" title="ソウルオーブ (転生時に獲得する永久強化ポイント)">
+          <i class="fa-solid fa-ghost"></i>
+          <span id="res-soul">0</span>
+        </div>
+        <div class="res-item gem-res" title="エレメントダイヤ (図鑑解放や希少強化に使う)">
+          <i class="fa-solid fa-gem"></i>
+          <span id="res-gem">0</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button id="btn-help" class="icon-btn highlight-help" title="遊び方・チュートリアル"><i class="fa-solid fa-circle-question"></i></button>
+        <button id="btn-sound" class="icon-btn" title="サウンド切り替え"><i class="fa-solid fa-volume-high"></i></button>
+        <button id="btn-save" class="icon-btn" title="手動セーブ"><i class="fa-solid fa-floppy-disk"></i></button>
+        <button id="btn-settings" class="icon-btn" title="設定・リセット"><i class="fa-solid fa-gear"></i></button>
+      </div>
+    </header>
+
+    <!-- Main Content Area Grid -->
+    <main class="main-layout">
+
+      <!-- Left Column: Battle & Hero Stats -->
+      <section class="left-panel">
+        
+        <!-- Dungeon Battle Screen -->
+        <div class="dungeon-card">
+          <div class="dungeon-header">
+            <div class="stage-info">
+              <span id="stage-name" class="stage-title">静寂の森 - 1F</span>
+              <span id="stage-progress" class="stage-sub">討伐: 0 / 10</span>
+            </div>
+            <button id="btn-boss-challenge" class="boss-btn pulse-glow" title="即座に階層ボスに挑戦します！">
+              <i class="fa-solid fa-skull"></i> ボス挑戦！
+            </button>
+          </div>
+
+          <!-- Stage Progress Bar -->
+          <div class="stage-progress-container" title="10体討伐で次の階層へ進みます">
+            <div id="stage-progress-bar" class="stage-progress-fill" style="width: 0%;"></div>
+          </div>
+
+          <!-- Canvas Battle View -->
+          <div class="battle-viewport">
+            <canvas id="battleCanvas" width="480" height="220"></canvas>
+            <div id="damage-overlay" class="damage-overlay"></div>
+          </div>
+
+          <!-- Enemy HP Bar -->
+          <div class="hp-container">
+            <div class="hp-label">
+              <span id="enemy-name"><i class="fa-solid fa-dragon text-danger"></i> ゴブリン</span>
+              <span id="enemy-hp-text">100 / 100</span>
+            </div>
+            <div class="hp-bar-bg">
+              <div id="enemy-hp-bar" class="hp-bar-fill enemy-hp" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Status & Equipment -->
+        <div class="hero-card">
+          <div class="card-header">
+            <h2><i class="fa-solid fa-shield-halved"></i> ヒーローステータス</h2>
+            <button id="btn-auto-equip" class="primary-btn btn-auto-equip" title="所持中の最も強い武具を全スロットに一括装着！">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> ⚡ 最強一括装備
+            </button>
+          </div>
+
+          <!-- Hero HP Bar -->
+          <div class="hero-hp-group">
+            <div class="hp-label">
+              <span><i class="fa-solid fa-heart text-danger"></i> ヒーローHP</span>
+              <span id="hero-hp-text">200 / 200</span>
+            </div>
+            <div class="hp-bar-bg">
+              <div id="hero-hp-bar" class="hp-bar-fill hero-hp" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Stats Grid -->
+          <div class="stats-grid">
+            <div class="stat-item" title="モンスターに与える基本ダメージ"><span class="stat-name"><i class="fa-solid fa-bolt text-warning"></i> 攻撃力:</span> <span id="stat-atk" class="stat-val">10</span></div>
+            <div class="stat-item" title="被ダメージ軽減および最大HP上昇"><span class="stat-name"><i class="fa-solid fa-shield text-info"></i> 防御力:</span> <span id="stat-def" class="stat-val">2</span></div>
+            <div class="stat-item" title="会心攻撃（大ダメージ）が発生する確率"><span class="stat-name"><i class="fa-solid fa-crosshair text-danger"></i> 会心率:</span> <span id="stat-crit-rate" class="stat-val">5%</span></div>
+            <div class="stat-item" title="会心攻撃発生時のダメージ倍率"><span class="stat-name"><i class="fa-solid fa-burst text-primary"></i> 会心威力:</span> <span id="stat-crit-dmg" class="stat-val">150%</span></div>
+            <div class="stat-item" title="1秒間あたりの攻撃回数"><span class="stat-name"><i class="fa-solid fa-heart-pulse text-success"></i> 攻撃速度:</span> <span id="stat-atk-speed" class="stat-val">1.0回/秒</span></div>
+            <div class="stat-item" title="与えたダメージの一部でHPを回復"><span class="stat-name"><i class="fa-solid fa-wand-magic-sparkles text-purple"></i> 吸血率:</span> <span id="stat-vamp" class="stat-val">0%</span></div>
+          </div>
+
+          <!-- Equipment Slots (Drag & Drop Supported) -->
+          <div class="equip-section-header">
+            <h3 class="sub-section-title">装着中の装備品</h3>
+            <span class="equip-hint">（ドラッグ＆ドロップまたはタップで操作）</span>
+          </div>
+          
+          <div class="equip-slots">
+            <div class="equip-slot" data-slot="weapon" id="slot-weapon" title="武器スロット">
+              <i class="fa-solid fa-hand-fist placeholder-icon"></i>
+              <span class="slot-type">武器</span>
+            </div>
+            <div class="equip-slot" data-slot="armor" id="slot-armor" title="鎧スロット">
+              <i class="fa-solid fa-shirt placeholder-icon"></i>
+              <span class="slot-type">鎧</span>
+            </div>
+            <div class="equip-slot" data-slot="helmet" id="slot-helmet" title="兜スロット">
+              <i class="fa-solid fa-helmet-safety placeholder-icon"></i>
+              <span class="slot-type">兜</span>
+            </div>
+            <div class="equip-slot" data-slot="ring" id="slot-ring" title="指輪スロット">
+              <i class="fa-solid fa-ring placeholder-icon"></i>
+              <span class="slot-type">指輪</span>
+            </div>
+            <div class="equip-slot" data-slot="amulet" id="slot-amulet" title="魔石スロット">
+              <i class="fa-solid fa-gem placeholder-icon"></i>
+              <span class="slot-type">魔石</span>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- Right Column: Forge Board & Main Action Tabs -->
+      <section class="right-panel">
+        
+        <!-- Navigation Tabs -->
+        <nav class="tab-nav">
+          <button class="tab-btn active" data-tab="tab-forge"><i class="fa-solid fa-hammer"></i> 鍛冶場 (Forge)</button>
+          <button class="tab-btn" data-tab="tab-lab"><i class="fa-solid fa-flask"></i> ラボ研究</button>
+          <button class="tab-btn" data-tab="tab-codex"><i class="fa-solid fa-book-bookmark"></i> 図鑑 & ボーナス</button>
+          <button class="tab-btn" data-tab="tab-rebirth"><i class="fa-solid fa-wand-magic-sparkles"></i> 転生 (Rebirth)</button>
+        </nav>
+
+        <!-- TAB CONTENT 1: FORGE MERGE BOARD -->
+        <div id="tab-forge" class="tab-content active">
+          
+          <!-- Quick Guide Bar -->
+          <div class="guide-banner">
+            <i class="fa-solid fa-lightbulb guide-icon"></i>
+            <span><strong>操作ヒント:</strong> 「⚡ 最強一括装備」で一番強い装備を一瞬で装着！ドラッグで自由な合体＆直接装備が可能です。</span>
+          </div>
+
+          <div class="forge-controls">
+            <button id="btn-spawn" class="primary-btn glow-btn" title="新しい素材（武器・防具・アクセサリー）を鍛冶場に召喚します">
+              <i class="fa-solid fa-plus-circle"></i> 武具召喚 (<span id="spawn-cost">10</span> <i class="fa-solid fa-coins"></i>)
+            </button>
+            <button id="btn-auto-merge" class="secondary-btn" title="同じLv・同じ種類のアイテムをすべて自動合体します">
+              <i class="fa-solid fa-wand-sparkles"></i> 一括全合成
+            </button>
+            <button id="btn-clear-low" class="secondary-btn btn-danger-soft" title="Lv.1〜2のコモン素材を一括で売却します">
+              <i class="fa-solid fa-broom"></i> 低Lv整理
+            </button>
+            <div class="auto-spawn-toggle">
+              <label class="switch" title="自動で素材を召喚し続けます">
+                <input type="checkbox" id="toggle-auto-spawn">
+                <span class="slider round"></span>
+              </label>
+              <span class="toggle-label">自動召喚</span>
+            </div>
+          </div>
+
+          <!-- Merge Grid (5x5 Grid) -->
+          <div class="board-container">
+            <div id="merge-board" class="merge-grid">
+              <!-- 25 slots dynamically created -->
+            </div>
+          </div>
+
+          <!-- Bottom Trash / Sell Drop Zone -->
+          <div class="trash-zone" id="trash-zone">
+            <i class="fa-solid fa-trash-can trash-icon"></i>
+            <span id="trash-label">ここにドラッグ または タップ選択中に押して売却（ゴールド還元）</span>
+          </div>
+        </div>
+
+        <!-- TAB CONTENT 2: LAB RESEARCH -->
+        <div id="tab-lab" class="tab-content">
+          <div class="section-banner">
+            <h2><i class="fa-solid fa-microscope"></i> ラボ研究ツリー</h2>
+            <p>ゴールドを使って召喚効率やヒーローの潜在能力を永久的に強化します！</p>
+          </div>
+          <div id="lab-upgrade-list" class="upgrade-list">
+            <!-- Upgrades dynamically rendered -->
+          </div>
+        </div>
+
+        <!-- TAB CONTENT 3: CODEX -->
+        <div id="tab-codex" class="tab-content">
+          <div class="section-banner">
+            <h2><i class="fa-solid fa-book-open"></i> クラフト図鑑 & 永久倍率ボーナス</h2>
+            <p>未発見のアイテムを発見して図鑑を開放しよう！全50種類のアイテム開放数に応じ全ステータスにボーナスが加算されます。 (開放率: <span id="codex-completion">0 / 0</span>)</p>
+          </div>
+          <div id="codex-grid" class="codex-grid">
+            <!-- Codex items dynamically rendered -->
+          </div>
+        </div>
+
+        <!-- TAB CONTENT 4: REBIRTH / PRESTAGE -->
+        <div id="tab-rebirth" class="tab-content">
+          <div class="rebirth-container">
+            <div class="rebirth-card">
+              <i class="fa-solid fa-fire-flame-curved rebirth-icon"></i>
+              <h2>アルケミック・ブレイクアウト (転生)</h2>
+              <p>ゴールド・ダンジョン階層・装備をリセットする代わりに、次元の秘宝「ソウルオーブ」を獲得します。</p>
+              
+              <div class="rebirth-reward-box">
+                <span class="reward-title">獲得予想ソウルオーブ:</span>
+                <span id="pending-souls" class="soul-highlight">+0 <i class="fa-solid fa-ghost"></i></span>
+                <span class="reward-sub">(到達最高階層: <span id="max-stage-reached">1</span>F)</span>
+              </div>
+
+              <button id="btn-rebirth" class="danger-btn glow-danger">
+                <i class="fa-solid fa-rotate-right"></i> 今すぐ転生して永久強化覚醒
+              </button>
+            </div>
+
+            <!-- Soul Upgrades Tree -->
+            <div class="soul-upgrades-section">
+              <h3><i class="fa-solid fa-gem"></i> ソウルオーブ専用 永久ルーンツリー</h3>
+              <div id="soul-upgrade-list" class="upgrade-list">
+                <!-- Soul upgrades dynamically rendered -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Item Detail & Equipment Comparison Modal -->
+  <div id="item-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <button id="modal-close" class="modal-close-btn">&times;</button>
+      <div id="modal-item-icon" class="modal-icon-box"></div>
+      <h3 id="modal-item-name">アイテム名</h3>
+      <div id="modal-item-rarity" class="item-rarity-badge">コモン</div>
+      
+      <!-- Stats List -->
+      <div id="modal-item-stats" class="modal-stats-list">
+        <!-- Stats dynamically filled -->
+      </div>
+
+      <!-- Compare Box (If Equipped) -->
+      <div id="modal-item-compare" class="modal-compare-box hidden">
+        <div class="compare-title"><i class="fa-solid fa-scale-balanced"></i> 現在の装備と比較</div>
+        <div id="compare-diff-list" class="compare-diff-list"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-equip" class="primary-btn"><i class="fa-solid fa-shield"></i> 装備する</button>
+        <button id="btn-sell" class="secondary-btn"><i class="fa-solid fa-coins"></i> 売却する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tutorial / How to Play Modal -->
+  <div id="help-modal" class="modal-overlay hidden">
+    <div class="modal-card modal-large">
+      <button id="help-close" class="modal-close-btn">&times;</button>
+      <h3><i class="fa-solid fa-graduation-cap text-warning"></i> 遊び方チュートリアルガイド</h3>
+      
+      <div class="tutorial-steps">
+        <div class="tut-step">
+          <div class="tut-icon"><i class="fa-solid fa-wand-magic-sparkles text-warning"></i></div>
+          <div class="tut-text">
+            <h4>1. 「⚡ 最強一括装備」で即座に最強強化！</h4>
+            <p>ボタンを1回押すだけで、手持ちの中で最も強い装備（武器・鎧・兜・指輪・魔石）を全自動でヒーローに装着できます！</p>
+          </div>
+        </div>
+
+        <div class="tut-step">
+          <div class="tut-icon"><i class="fa-solid fa-object-group text-primary"></i></div>
+          <div class="tut-text">
+            <h4>2. 武具を召喚 ＆ ドラッグで合体！</h4>
+            <p>「召喚」ボタンで武具を出し、<strong>同じレベル・同じ部位の素材同士を重ねて</strong>ランクアップ！</p>
+          </div>
+        </div>
+
+        <div class="tut-step">
+          <div class="tut-icon"><i class="fa-solid fa-shield-halved text-success"></i></div>
+          <div class="tut-text">
+            <h4>3. スロットへ直接ドラッグして手動装備！</h4>
+            <p>作った武器や防具を、ヒーロー枠の装備スロットへ<strong>直接ドラッグ＆ドロップ</strong>して直感的に装備交換可能！</p>
+          </div>
+        </div>
+
+        <div class="tut-step">
+          <div class="tut-icon"><i class="fa-solid fa-wand-magic-sparkles text-purple"></i></div>
+          <div class="tut-text">
+            <h4>4. 転生（Rebirth）で究極インフレ覚醒！</h4>
+            <p>敵が強くて進めなくなったら「転生」！ソウルオーブを獲得し、攻撃力倍率などを永久強化して何倍も強い状態でニューゲーム！</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 20px;">
+        <button id="help-ok-btn" class="primary-btn" style="width: 100%;"><i class="fa-solid fa-check"></i> 理解した！冒険に出る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings / Reset Modal -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <button id="settings-close" class="modal-close-btn">&times;</button>
+      <h3><i class="fa-solid fa-gear"></i> ゲーム設定</h3>
+      
+      <div class="setting-item">
+        <span>効果音 (SE/BGM):</span>
+        <button id="btn-toggle-sound-setting" class="secondary-btn">ON</button>
+      </div>
+      
+      <div class="setting-item">
+        <span>手動セーブ:</span>
+        <button id="btn-manual-save" class="primary-btn"><i class="fa-solid fa-floppy-disk"></i> 保存する</button>
+      </div>
+
+      <div class="setting-item danger-zone">
+        <span>セーブデータ初期化:</span>
+        <button id="btn-reset-game" class="danger-btn"><i class="fa-solid fa-triangle-exclamation"></i> データ初期化</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
